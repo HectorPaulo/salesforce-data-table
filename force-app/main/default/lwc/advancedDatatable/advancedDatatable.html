@@ -1,0 +1,127 @@
+<template>
+  <!-- * Tabla fija, editable y redimensionable para mostrar datos normalizados. -->
+  <div class="slds-scrollable_x table-wrapper">
+    <table
+      class="slds-table slds-table_cell-buffer slds-table_bordered slds-table_fixed-layout"
+    >
+      <colgroup>
+        <!-- ? Cada columna recibe un ancho persistible durante la sesión. -->
+        <template for:each={computedColumns} for:item="col">
+          <col key={col.fieldName} style={col.widthStyle} />
+        </template>
+      </colgroup>
+      <thead>
+        <tr class="slds-line-height_reset">
+          <template for:each={computedColumns} for:item="col">
+            <th key={col.fieldName} scope="col" class="resizable-th">
+              <div
+                class="slds-grid slds-grid_vertical-align-center header-cell"
+              >
+                <button
+                  class="slds-button slds-button_reset slds-truncate header-button"
+                  title={col.label}
+                  data-field={col.fieldName}
+                  onclick={handleSortClick}
+                >
+                  <span>{col.label}</span>
+                  <!-- ! La marca visual indica columnas requeridas. -->
+                  <span if:true={col.required} class="required-mark">*</span>
+                  <lightning-icon
+                    if:true={col.isSorted}
+                    icon-name={col.sortIcon}
+                    size="xx-small"
+                    class="slds-m-left_x-small"
+                  ></lightning-icon>
+                </button>
+                <span
+                  class="resize-handle"
+                  data-field={col.fieldName}
+                  onmousedown={handleResizeStart}
+                ></span>
+              </div>
+            </th>
+          </template>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- * Cada fila combina visualización, edición inline y errores locales. -->
+        <template for:each={displayRows} for:item="row">
+          <tr key={row.id}>
+            <template for:each={row.cells} for:item="cell">
+              <td
+                key={cell.key}
+                class={cell.cellClass}
+                data-row-id={row.id}
+                data-field={cell.fieldName}
+                onclick={handleCellClick}
+              >
+                <template if:true={cell.isEditing}>
+                  <!-- ? El tipo booleano usa checkbox; el resto usa input estándar. -->
+                  <template if:true={cell.isBoolean}>
+                    <lightning-input
+                      type="checkbox"
+                      checked={cell.editBooleanValue}
+                      data-row-id={row.id}
+                      data-field={cell.fieldName}
+                      onchange={handleEditorChange}
+                      onblur={handleEditorBlur}
+                      variant="label-hidden"
+                    ></lightning-input>
+                  </template>
+                  <template if:false={cell.isBoolean}>
+                    <lightning-input
+                      type={cell.inputType}
+                      value={cell.editValue}
+                      step={cell.step}
+                      data-row-id={row.id}
+                      data-field={cell.fieldName}
+                      onchange={handleEditorChange}
+                      onblur={handleEditorBlur}
+                      onkeydown={handleEditorKeydown}
+                      required={cell.required}
+                      message-when-value-missing="Este campo es requerido."
+                      variant="label-hidden"
+                    ></lightning-input>
+                  </template>
+                  <!-- ! Los mensajes de ayuda se muestran junto al control que falla. -->
+                  <div
+                    if:true={cell.errorMessage}
+                    class="slds-form-element__help"
+                  >
+                    {cell.errorMessage}
+                  </div>
+                </template>
+                <template if:false={cell.isEditing}>
+                  <div class="cell-value">{cell.displayValue}</div>
+                  <div
+                    if:true={cell.errorMessage}
+                    class="slds-form-element__help"
+                  >
+                    {cell.errorMessage}
+                  </div>
+                </template>
+              </td>
+            </template>
+          </tr>
+        </template>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- * Acciones de cancelación y guardado para confirmar o descartar drafts. -->
+  <div
+    class="slds-m-top_small slds-grid slds-grid_align-end slds-gutters_x-small"
+  >
+    <lightning-button
+      label="Cancelar"
+      onclick={handleCancel}
+      disabled={isActionDisabled}
+    ></lightning-button>
+    <lightning-button
+      variant="brand"
+      label="Guardar cambios"
+      onclick={handleSave}
+      disabled={isActionDisabled}
+    ></lightning-button>
+  </div>
+</template>

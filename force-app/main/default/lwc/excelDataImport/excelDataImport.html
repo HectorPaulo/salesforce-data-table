@@ -1,0 +1,122 @@
+<template>
+    <lightning-card title="Importar Datos de Excel" icon-name="standard:file">
+        <div class="slds-m-around_medium">
+            <lightning-input
+                type="file"
+                label="Seleccionar archivo"
+                accept=".xlsx,.xls,.csv"
+                onchange={handleUnifiedFileUpload}>
+            </lightning-input>
+
+            <template if:true={currentJobId}>
+                <div class="slds-m-top_medium">
+                    <lightning-progress-bar value={serverProgress} size="large"></lightning-progress-bar>
+                    <p class="slds-text-body_small slds-m-top_x-small">{serverStatusMessage}</p>
+                    <div class="slds-m-top_small">
+                        <lightning-button
+                            label="Actualizar estado"
+                            onclick={refreshServerStatus}
+                            variant="neutral"
+                            class="slds-m-right_x-small">
+                        </lightning-button>
+                        <lightning-badge label={serverStatus}></lightning-badge>
+                    </div>
+                </div>
+            </template>
+            
+            <template if:true={isLoading}>
+                <div class="slds-m-top_medium">
+                    <lightning-progress-bar value={importProgress} size="large" variant="circular"></lightning-progress-bar>
+                    <p class="slds-text-align_center slds-m-top_x-small slds-text-color_weak">{importStatusMessage}</p>
+                </div>
+            </template>
+
+            <template if:true={hasValidationErrors}>
+                <div class="slds-m-top_medium slds-box slds-theme_error">
+                    <p class="slds-text-title_bold slds-m-bottom_x-small">Errores de validación en Excel</p>
+                    <p class="slds-text-body_small slds-m-bottom_small">{validationErrorSummary}</p>
+                    <div class="slds-scrollable_y" style="max-height: 18rem;">
+                        <template for:each={displayedValidationErrors} for:item="error">
+                            <div key={error.key} class="slds-m-bottom_x-small slds-text-body_small">
+                                <strong>{error.cell}</strong>
+                                <span> · {error.column} · {error.message}</span>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </template>
+        </div>
+
+        <template if:true={hasData}>
+            <!-- Controles de paginación superiores -->
+            <div class="slds-m-around_medium slds-grid slds-grid_align-spread slds-grid_vertical-align-center">
+                <div>
+                    <p class="slds-text-body_small slds-text-color_weak">{pageInfo}</p>
+                </div>
+                <div class="slds-grid slds-grid_vertical-align-center">
+                    <lightning-button 
+                        label="Habilitar Edición" 
+                        onclick={handleToggleEdit} 
+                        variant="brand-outline"
+                        icon-name="utility:edit"
+                        class="slds-m-right_small">
+                    </lightning-button>
+                    <div class="slds-button-group">
+                        <lightning-button 
+                            label="Primera" 
+                            onclick={handleFirstPage} 
+                            disabled={isPrevDisabled}
+                            variant="neutral">
+                        </lightning-button>
+                        <lightning-button 
+                            label="Anterior" 
+                            icon-name="utility:chevronleft" 
+                            onclick={handlePrevPage} 
+                            disabled={isPrevDisabled}
+                            variant="neutral">
+                        </lightning-button>
+                        <lightning-button 
+                            label="Siguiente" 
+                            icon-name="utility:chevronright" 
+                            icon-position="right"
+                            onclick={handleNextPage} 
+                            disabled={isNextDisabled}
+                            variant="neutral">
+                        </lightning-button>
+                        <lightning-button 
+                            label="Última" 
+                            onclick={handleLastPage} 
+                            disabled={isNextDisabled}
+                            variant="neutral">
+                        </lightning-button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabla de datos -->
+            <div class="slds-m-horizontal_medium">
+                <c-advanced-datatable
+                    key-field="id"
+                    data={tableData}
+                    columns={columns}
+                    draft-values={draftValues}
+                    errors={tableErrors}
+                    sorted-by={sortedBy}
+                    sort-direction={sortDirection}
+                    onsort={handleSort}
+                    onsave={handleSave}
+                    ondraftvalueschange={handleDraftValuesChange}
+                    oncancel={handleCancelEdits}>
+                </c-advanced-datatable>
+            </div>
+
+            <!-- Controles de paginación inferiores + limpiar -->
+            <div class="slds-m-around_medium slds-grid slds-grid_align-spread slds-grid_vertical-align-center">
+                <lightning-button label="Limpiar Tabla" onclick={handleClear} variant="destructive"></lightning-button>
+                <div>
+                    <p class="slds-text-body_small slds-text-color_weak">{pageInfo}</p>
+                </div>
+            </div>
+        </template>
+    </lightning-card>
+</template>
